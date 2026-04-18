@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  firebaseUid       String             @unique
+  name              String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  
+  // Health Profile
+  goals             String[]           // weight_loss, energy, sleep, etc.
+  lifestyle         String?            // sedentary, active, etc.
+  culture           String?            // regional preference (e.g., South Indian)
+  
+  // Subscriptions
+  subscriptionStatus SubscriptionStatus @default(FREE)
+  
+  // Relations
+  mealLogs          MealLog[]
+  habitLogs         HabitLog[]
+  dailyPlans        DailyPlan[]
+}
+
+enum SubscriptionStatus {
+  FREE
+  PRO
+  FAMILY
+}
+
+model MealLog {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  content       String   // The original text or speech-to-text input
+  
+  // AI Parsed Data
+  calories      Int?
+  protein       Float?
+  carbs         Float?
+  fat           Float?
+  glycemicIndex Int?
+  isRegional    Boolean  @default(false)
+  region        String?
+  
+  createdAt     DateTime @default(now())
+}
+
+model Habit {
+  id            String   @id @default(cuid())
+  name          String
+  icon          String?
+  category      String?  // water, sleep, steps, fasting
+  logs          HabitLog[]
+}
+
+model HabitLog {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  habitId       String
+  habit         Habit    @relation(fields: [habitId], references: [id])
+  value         String?  // e.g., "2000ml", "8h"
+  completed     Boolean  @default(false)
+  loggedAt      DateTime @default(now())
+}
+
+model DailyPlan {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  date          DateTime @db.Date
+  
+  // AI Generated Content
+  meals         Json     // Array of suggested meals
+  habits        Json     // Tasks for the day
+  movement      Json     // Exercise/Movement plan
+  
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, date])
+}
